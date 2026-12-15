@@ -1,0 +1,62 @@
+name: Messung
+
+# Misst nachts alle 20 Minuten deinen Claude-Verbrauch und legt das Ergebnis
+# im Branch "messung" ab. Die Werkstatt liest es vor jedem Arbeitsschritt.
+# Zeiten in UTC. Tag 1 (Fr 06:00 – Sa 06:00) ist schon im Zeitplan ausgelassen.
+on:
+  schedule:
+    - cron: "7,27,47 17-23 * * 0-4,6"   # Abend/Nacht vor Mitternacht UTC, nicht Freitagabend
+    - cron: "7,27,47 0-4 * * 0-5"       # nach Mitternacht UTC, nicht Samstagfrüh
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: messung
+  cancel-in-progress: false
+
+jobs:
+  messen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      FAKTOR: "0.7"            # Tagesgrenze = 0,7 × Tag/7 → Tag 2: 20 %, Tag 3: 30 % …
+      START_TAG: "2"
+      SESSION_STOPP: "90"      # 5-h-Fenster bis 90 % nutzen
+      ARBEIT_BEGINN: "19:00"
+      LETZTER_SCHRITT: "05:45"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Arbeitszeit?
+        id: fenster
+        run: node scripts/messen.mjs --nur-fenster
+
+      - name: Claude Code installieren
+        if: steps.fenster.outputs.fenster == 'true'
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Probe (winziger Aufruf, liefert die Verbrauchswerte)
+        if: steps.fenster.outputs.fenster == 'true'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          claude -p "Antworte nur mit: OK" --model haiku --max-turns 1 \
+            --output-format stream-json --verbose > probe.jsonl || true
+          grep '"rate_limit_event"' probe.jsonl || echo "(kein rate_limit_event gefunden)"
+
+      - name: Auswerten
+        if: steps.fenster.outputs.fenster == 'true'
+        run: node scripts/messen.mjs probe.jsonl
+
+      - name: Messung veröffentlichen (Branch "messung")
+        if: steps.fenster.outputs.fenster == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/pub && cp messung.json /tmp/pub/ && cd /tmp/pub
+          git init -q -b messung
+          git add messung.json
+          git -c user.name="messung" -c user.email="messung@users.noreply.github.com" commit -qm "Messung $(date -u +%F' '%H:%M)"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" messung
