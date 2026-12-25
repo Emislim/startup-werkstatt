@@ -1,0 +1,14 @@
+{
+  "zeit": "2026-12-25T02:28:35.132Z",
+  "zeit_berlin": "Fr. 25.12.2026 03:28",
+  "gueltig_bis": "2026-12-25T03:03:35.132Z",
+  "tag": 7,
+  "woche_ist": 33,
+  "tagesgrenze": 70,
+  "woche_rest_punkte": 37,
+  "session_ist": 0,
+  "session_reset_berlin": "Fr. 25.12.2026 03:50",
+  "wochen_reset_berlin": "Fr. 25.12.2026 06:00",
+  "go": true,
+  "gruende": []
+}
