@@ -1,0 +1,16 @@
+{
+  "zeit": "2027-01-01T03:18:21.005Z",
+  "zeit_berlin": "Fr. 01.01.2027 04:18",
+  "gueltig_bis": "2027-01-01T03:53:21.005Z",
+  "tag": 7,
+  "woche_ist": 85,
+  "tagesgrenze": 70,
+  "woche_rest_punkte": -15,
+  "session_ist": 1,
+  "session_reset_berlin": "Fr. 01.01.2027 05:20",
+  "wochen_reset_berlin": "Fr. 01.01.2027 06:00",
+  "go": false,
+  "gruende": [
+    "Wochenverbrauch 85.0 % hat die Tagesgrenze 70.0 % erreicht"
+  ]
+}
